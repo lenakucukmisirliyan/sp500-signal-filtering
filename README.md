@@ -4,6 +4,20 @@ Bu proje, S&P 500 hisselerinde teknik analizle üretilen alım sinyallerini piya
 
 Amaç doğrudan hisse fiyatını tahmin etmek değil, oluşmuş bir alım sinyalinin göreli kalitesini değerlendirerek sinyali **AL**, **NÖTR** veya **ALMA** kategorilerinden birine ayırmaktır. Filtresiz sinyaller, kural tabanlı filtre, makine öğrenmesi modelleri ve performans ağırlıklı ensemble yöntemi karşılaştırılmıştır.
 
+> **Proje durumu:** Veri hattı, modelleme, dönemsel değerlendirme, istatistiksel analiz ve Streamlit karar destek arayüzü tamamlanmıştır.
+
+## İçindekiler
+
+- [Araştırma Sorusu](#araştırma-sorusu)
+- [Veri Kapsamı](#veri-kapsamı)
+- [Yöntem](#projenin-aşamaları)
+- [Deney Tasarımı](#deney-dönemleri)
+- [Nihai Test Sonuçları](#nihai-test-sonuçları)
+- [Streamlit Arayüzü](#streamlit-arayüzü)
+- [Kurulum ve Çalıştırma](#kurulum-ve-çalıştırma)
+- [Proje Yapısı](#proje-yapısı)
+- [Sınırlılıklar](#sınırlılıklar)
+
 ## Araştırma Sorusu
 
 Piyasa ve hisse koşulları kullanılarak düşük kaliteli alım sinyalleri önceden ayırt edilebilir mi?
@@ -153,44 +167,80 @@ Streamlit arayüzünde sembol, tarih ve sinyal saati seçilebilmektedir. Seçile
 
 ## Streamlit Arayüzü
 
-1. Genel Bakış
-2. Yöntem Karşılaştırması
-3. Model Performansları
-4. Ensemble Analizi
-5. Geçmiş Sinyal İncelemesi
+Arayüz PostgreSQL'de saklanan analiz sonuçlarını etkileşimli olarak incelemek için hazırlanmıştır:
 
-## Projenin Çalıştırılması
+1. **Genel Bakış:** veri hacmi, güvenilir sinyal sayısı ve kararların anlamı,
+2. **Yöntem Karşılaştırması:** filtresiz, kural tabanlı, Random Forest ve ağırlıklı ensemble sonuçları,
+3. **Model Performansları:** altı model için ROC-AUC, F1-Macro ve karar sonuçları,
+4. **Ensemble Analizi:** ensemble karar dağılımı, başarı, engelleme ve getiri sonuçları,
+5. **Geçmiş Sinyal İncelemesi:** sembol, ay, gün ve saat üzerinden tekil sinyal açıklaması.
 
-Sanal ortamı oluşturma:
+Yöntem, model ve ensemble sayfalarında birinci doğrulama, ikinci doğrulama ve nihai test ayrı ayrı görüntülenebilir; ayrıca üç dönemi yan yana karşılaştıran bir görünüm bulunur. Geçmiş sinyal incelemesi yalnızca model değerlendirmesinde kullanılan örneklem dışı dönemleri kapsar.
 
-    python -m venv .venv
+## Kurulum ve Çalıştırma
 
-Sanal ortamı etkinleştirme:
+### Ön Koşullar
 
-    .venv\Scripts\Activate.ps1
+- Python 3.12
+- PostgreSQL
+- Analiz tablolarını içeren `sp500_sinyal_projesi` veritabanı
+- Yalnızca veriyi yeniden indirmek için Alpaca SIP erişimi
 
-Kütüphaneleri kurma:
+### 1. Sanal ortamı hazırlama
 
-    python -m pip install -r requirements.txt
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
 
-`.env.example` örnek alınarak `.env` dosyası oluşturulmalı ve PostgreSQL bağlantı bilgileri girilmelidir.
+### 2. Ortam değişkenlerini tanımlama
 
-Bağlantıyı kontrol etme:
+`.env.example` dosyasını `.env` adıyla kopyalayın:
 
-    python -m src.veritabani
+```powershell
+Copy-Item .env.example .env
+```
 
-Arayüzü başlatma:
+Ardından `.env` içindeki PostgreSQL bağlantı bilgilerini doldurun. `ALPACA_API_KEY` ve `ALPACA_SECRET_KEY`, mevcut veritabanıyla yalnızca arayüz çalıştırılacaksa gerekli değildir.
 
-    python -m streamlit run app.py
+Gerçek `.env` dosyası parola ve API anahtarı içerebileceğinden Git'e eklenmemelidir.
+
+### 3. Arayüzü çalıştırma
+
+```powershell
+python -m streamlit run app.py
+```
+
+Uygulama varsayılan olarak `http://localhost:8501` adresinde açılır. Arayüzün çalışması için proje tablolarının PostgreSQL'de daha önce oluşturulmuş ve analiz sonuçlarıyla doldurulmuş olması gerekir.
+
+### Analizi yeniden üretme hakkında
+
+`sql/` dizini şema ve kontrol sorgularını, `src/` dizini ise veri aktarımı, kalite kontrolü, sinyal üretimi, modelleme ve sonuç kaydı adımlarını içerir. Bu işlem Alpaca SIP erişimi, çalışan bir PostgreSQL örneği ve yüksek miktarda veri işleme süresi gerektirir. Betikler veri hattının sırasına göre numaralandırılmış SQL dosyalarıyla birlikte incelenmelidir; `src.veritabani` bir kurulum komutu değil, ortak bağlantı yardımcı modülüdür.
 
 ## Proje Yapısı
 
-    app.py              Streamlit analiz ve karar destek arayüzü
-    src/                Python kaynak kodları
-    sql/                PostgreSQL sorguları ve görünümleri
-    requirements.txt    Python kütüphaneleri
-    .env.example        Örnek PostgreSQL bağlantı ayarları
-    README.md           Projenin açıklaması ve sonuçları
+```text
+.
+├── app.py                  Streamlit analiz ve karar destek arayüzü
+├── src/                    Veri hattı, modelleme ve analiz modülleri
+├── sql/                    PostgreSQL şema, analiz ve kontrol sorguları
+├── .streamlit/config.toml  Arayüz tema ayarları
+├── .env.example            Örnek bağlantı ve Alpaca ayarları
+├── requirements.txt        Doğrudan Python bağımlılıkları
+└── README.md               Projenin yöntemi, sonuçları ve kullanımı
+```
+
+Ham piyasa verileri, PostgreSQL veritabanı ve gerçek erişim anahtarları depo kapsamında paylaşılmaz.
+
+## Sınırlılıklar
+
+- Çalışma yalnızca incelenen tarih aralığı, S&P 500 evreni ve beş dakikalık barlar için geçerlidir.
+- Temel strateji tek bir SMA20–SMA50 kesişim kuralına dayanır; farklı sinyal üretim kurallarında sonuçlar değişebilir.
+- İşlem maliyeti sabit toplam yüzde 0,10 olarak modellenmiştir. Kayma, likidite ve emir gerçekleşme farklılıkları ayrıca modellenmemiştir.
+- Başarı etiketi, işlem maliyeti sonrası net getirinin pozitif olup olmamasına dayanır; getirinin büyüklüğünü tek başına temsil etmez.
+- Başarı oranındaki istatistiksel ayrışma, ekonomik olarak anlamlı veya pozitif getiri garantisi değildir.
+- Nihai test yaklaşık bir aylık dönemdir; farklı piyasa rejimlerinde ek dönemlerle doğrulama yapılması yararlı olacaktır.
 
 ## Sonuç
 

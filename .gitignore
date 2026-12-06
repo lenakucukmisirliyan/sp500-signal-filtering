@@ -216,3 +216,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Yerel proje çıktıları ve geçici paketler
+*.zip
+*.csv
+*.parquet
+data/
+exports/
